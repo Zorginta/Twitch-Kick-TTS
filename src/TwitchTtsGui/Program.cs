@@ -111,6 +111,8 @@ internal sealed class MainForm : Form
     private readonly ListBox queueList = new();
     private static readonly FallbackProviderOption[] fallbackProviderOptions =
     [
+        new(TtsProvider.AmazonPolly, "Amazon Polly"),
+        new(TtsProvider.Windows, "Windows (local)"),
         new(TtsProvider.FishAudio, "Fish Audio"),
         new(TtsProvider.ElevenLabs, "ElevenLabs"),
         new(TtsProvider.TtsMonster, "TTS.Monster")
@@ -1036,8 +1038,8 @@ internal sealed class MainForm : Form
 
         layout.Controls.Add(new Label
         {
-            Text = "Solo cambia si el proveedor principal agota su cuota. El respaldo puede generar cargos; " +
-                "seleccioná únicamente servicios con clave y voz configuradas.",
+            Text = "Solo cambia si el proveedor principal agota su cuota. Los motores cloud pueden generar cargos; " +
+                "configurá sus credenciales y voz antes de seleccionarlos.",
             Dock = DockStyle.Fill,
             ForeColor = UiColors.Muted,
             BackColor = dialog.BackColor,

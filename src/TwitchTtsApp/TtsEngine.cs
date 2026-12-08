@@ -106,13 +106,24 @@ public sealed class TtsEngine
         using var polly = new AmazonPollyClient(
             credentials, RegionEndpoint.GetBySystemName(config.AwsRegion));
 
-        var response = await polly.SynthesizeSpeechAsync(new SynthesizeSpeechRequest
+        SynthesizeSpeechResponse response;
+        try
         {
-            Text = text,
-            VoiceId = voiceId,
-            Engine = new Engine(config.Engine.ToLowerInvariant()),
-            OutputFormat = OutputFormat.Mp3
-        }, cancellationToken);
+            response = await polly.SynthesizeSpeechAsync(new SynthesizeSpeechRequest
+            {
+                Text = text,
+                VoiceId = voiceId,
+                Engine = new Engine(config.Engine.ToLowerInvariant()),
+                OutputFormat = OutputFormat.Mp3
+            }, cancellationToken);
+        }
+        catch (Amazon.Runtime.AmazonServiceException ex) when (
+            string.Equals(
+                ex.ErrorCode, "ServiceQuotaExceededException", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TtsQuotaExceededException("Amazon Polly", ex.Message);
+        }
+
         usageTracker.Record("Amazon Polly", text);
 
         await using var destination = File.Create(path);
@@ -124,6 +135,16 @@ public sealed class TtsEngine
     private bool CanUseFallbackProvider(TtsProvider provider) =>
         provider switch
         {
+            TtsProvider.AmazonPolly =>
+                !string.IsNullOrWhiteSpace(secret.AccessKeyId) &&
+                !string.IsNullOrWhiteSpace(secret.SecretAccessKey) &&
+                !string.IsNullOrWhiteSpace(config.VoiceId) &&
+                !string.IsNullOrWhiteSpace(config.AwsRegion) &&
+                !string.IsNullOrWhiteSpace(config.Engine),
+            TtsProvider.Windows =>
+                !string.IsNullOrWhiteSpace(config.WindowsVoiceName) &&
+                windowsSpeech.GetSpanishVoiceNames().Contains(
+                    config.WindowsVoiceName, StringComparer.OrdinalIgnoreCase),
             TtsProvider.FishAudio =>
                 !string.IsNullOrWhiteSpace(secret.FishAudioApiKey) &&
                 !string.IsNullOrWhiteSpace(config.FishAudioVoiceId),
