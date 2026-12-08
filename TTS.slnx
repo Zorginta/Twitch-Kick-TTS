@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TwitchTtsApp/TwitchTtsApp.csproj" />
+    <Project Path="src/TwitchTtsGui/TwitchTtsGui.csproj" />
+  </Folder>
+</Solution>
